@@ -1,20 +1,24 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+
+import GolfScreen from './screens/GolfScreen';
+import PlayersScreen from './screens/PlayersScreen';
+import SavedRoundsScreen from './screens/SavedRoundsScreen';
+import AccountScreen from './screens/AccountScreen';
+
+const Tab = createBottomTabNavigator();
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Welcome to TapIn!</Text>
+    <NavigationContainer>
+      <Tab.Navigator>
+        <Tab.Screen name="Golf" component={GolfScreen} />
+        <Tab.Screen name="Players" component={PlayersScreen} />
+        <Tab.Screen name="Saved Rounds" component={SavedRoundsScreen} />
+        <Tab.Screen name="Account" component={AccountScreen} />
+      </Tab.Navigator>
       <StatusBar style="auto" />
-    </View>
+    </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
