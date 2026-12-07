@@ -8,6 +8,7 @@ import { setupDatabase } from './database/db';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import NewRoundScreen from './screens/NewRoundScreen';
 import ScoreEntryScreen from './screens/ScoreEntryScreen';
+import RoundDetailsScreen from './screens/RoundDetailsScreen';
 
 import GolfScreen from './screens/GolfScreen';
 import PlayersScreen from './screens/PlayersScreen';
@@ -29,6 +30,24 @@ function GolfStack() {
       <Stack.Screen name="Golf Home" component={GolfScreen} options={{ title: 'Golf' }} />
       <Stack.Screen name="New Round" component={NewRoundScreen} />
       <Stack.Screen name="Score Entry" component={ScoreEntryScreen} />
+    </Stack.Navigator>
+  );
+}
+
+function SavedRoundsStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.white,
+      }}
+    >
+      <Stack.Screen
+        name="Saved Rounds List"
+        component={SavedRoundsScreen}
+        options={{ title: 'Saved Rounds' }}
+      />
+      <Stack.Screen name="Round Details" component={RoundDetailsScreen} />
     </Stack.Navigator>
   );
 }
@@ -60,7 +79,7 @@ export default function App() {
         >
           <Tab.Screen name="Golf" component={GolfStack} options={{ headerShown: false }} />
           <Tab.Screen name="Players" component={PlayersScreen} />
-          <Tab.Screen name="Saved Rounds" component={SavedRoundsScreen} />
+          <Tab.Screen name="Saved Rounds" component={SavedRoundsStack} options={{ headerShown: false }} />
           <Tab.Screen name="Account" component={AccountScreen} />
         </Tab.Navigator>
         <StatusBar style="auto" />

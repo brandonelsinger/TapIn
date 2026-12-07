@@ -3,4 +3,5 @@ export const colors = {
   white: '#FFFFFF',
   inactive: '#9E9E9E',
   background: '#F1F8E9',
+  danger: '#C62828',
 };
