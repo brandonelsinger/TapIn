@@ -48,6 +48,7 @@ function SavedRoundsStack() {
         options={{ title: 'Saved Rounds' }}
       />
       <Stack.Screen name="Round Details" component={RoundDetailsScreen} />
+      <Stack.Screen name="Edit Round" component={ScoreEntryScreen} />
     </Stack.Navigator>
   );
 }

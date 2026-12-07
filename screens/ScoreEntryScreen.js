@@ -13,13 +13,24 @@ function makeEmptyScores(players, holes) {
 }
 
 export default function ScoreEntryScreen({ route, navigation }) {
-  const { course, holes, players } = route.params;
+  const { course, holes, players, roundId, existingScores } = route.params;
+  const isEditing = roundId !== undefined;
   const db = useSQLiteContext();
   const [hole, setHole] = useState(1);
-  const [scores, setScores] = useState(makeEmptyScores(players, holes));
+  const [scores, setScores] = useState(
+    isEditing ? existingScores : makeEmptyScores(players, holes)
+  );
 
   const isLastHole = hole === holes;
   const holeComplete = players.every((player) => scores[player.id][hole - 1] > 0);
+  const allHolesComplete = players.every((player) =>
+    scores[player.id].every((strokes) => strokes > 0)
+  );
+
+  let nextLabel = 'Next Hole';
+  if (isLastHole) {
+    nextLabel = isEditing ? 'Save Changes' : 'Finish Round';
+  }
 
   function changeStrokes(playerId, amount) {
     const playerScores = [...scores[playerId]];
@@ -43,10 +54,12 @@ export default function ScoreEntryScreen({ route, navigation }) {
   }
 
   function nextHole() {
-    if (isLastHole) {
-      saveRound();
-    } else {
+    if (!isLastHole) {
       setHole(hole + 1);
+    } else if (isEditing) {
+      updateRound();
+    } else {
+      saveRound();
     }
   }
 
@@ -58,13 +71,13 @@ export default function ScoreEntryScreen({ route, navigation }) {
         'INSERT INTO rounds (date, course, holes) VALUES (?, ?, ?)',
         date, course, holes
       );
-      const roundId = result.lastInsertRowId;
+      const newRoundId = result.lastInsertRowId;
 
       for (const player of players) {
         for (let i = 0; i < holes; i++) {
           await db.runAsync(
             'INSERT INTO scores (round_id, player_id, hole, strokes) VALUES (?, ?, ?, ?)',
-            roundId, player.id, i + 1, scores[player.id][i]
+            newRoundId, player.id, i + 1, scores[player.id][i]
           );
         }
       }
@@ -72,6 +85,22 @@ export default function ScoreEntryScreen({ route, navigation }) {
 
     Alert.alert('Round saved!', `${course} has been added to your saved rounds.`);
     navigation.popToTop();
+  }
+
+  async function updateRound() {
+    await db.withTransactionAsync(async () => {
+      for (const player of players) {
+        for (let i = 0; i < holes; i++) {
+          await db.runAsync(
+            'UPDATE scores SET strokes = ? WHERE round_id = ? AND player_id = ? AND hole = ?',
+            scores[player.id][i], roundId, player.id, i + 1
+          );
+        }
+      }
+    });
+
+    Alert.alert('Round updated!', `Your changes to ${course} have been saved.`);
+    navigation.goBack();
   }
 
   return (
@@ -113,11 +142,19 @@ export default function ScoreEntryScreen({ route, navigation }) {
           onPress={nextHole}
           disabled={!holeComplete}
         >
-          <Text style={styles.navButtonText}>
-            {isLastHole ? 'Finish Round' : 'Next Hole'}
-          </Text>
+          <Text style={styles.navButtonText}>{nextLabel}</Text>
         </Pressable>
       </View>
+
+      {isEditing && !isLastHole && (
+        <Pressable
+          style={[styles.saveButton, !allHolesComplete && styles.navButtonDisabled]}
+          onPress={updateRound}
+          disabled={!allHolesComplete}
+        >
+          <Text style={styles.navButtonText}>Save Changes</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -189,5 +226,13 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  saveButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
+    marginHorizontal: 4,
   },
 });

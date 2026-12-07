@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 
@@ -9,9 +10,11 @@ export default function RoundDetailsScreen({ route, navigation }) {
   const [players, setPlayers] = useState([]);
   const [holeScores, setHoleScores] = useState([]);
 
-  useEffect(() => {
-    loadDetails();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadDetails();
+    }, [])
+  );
 
   async function loadDetails() {
     const playerRows = await db.getAllAsync(
@@ -29,6 +32,23 @@ export default function RoundDetailsScreen({ route, navigation }) {
     );
     setPlayers(playerRows);
     setHoleScores(scoreRows);
+  }
+
+  function editRound() {
+    const existingScores = {};
+    for (const player of players) {
+      existingScores[player.id] = holeScores
+        .filter((score) => score.player_id === player.id)
+        .map((score) => score.strokes);
+    }
+
+    navigation.navigate('Edit Round', {
+      roundId: round.id,
+      course: round.course,
+      holes: round.holes,
+      players: players,
+      existingScores: existingScores,
+    });
   }
 
   function confirmDelete() {
@@ -73,6 +93,10 @@ export default function RoundDetailsScreen({ route, navigation }) {
           </View>
         </View>
       ))}
+
+      <Pressable style={styles.editButton} onPress={editRound}>
+        <Text style={styles.deleteButtonText}>Edit Round</Text>
+      </Pressable>
 
       <Pressable style={styles.deleteButton} onPress={confirmDelete}>
         <Text style={styles.deleteButtonText}>Delete Round</Text>
@@ -151,5 +175,12 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  editButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
   },
 });
