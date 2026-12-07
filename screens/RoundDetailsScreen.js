@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
-import { useSQLiteContext } from "expo-sqlite";
-import { colors } from "../theme/colors";
-import { warningFeedback } from "../utils/haptics";
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { colors } from '../theme/colors';
+import { warningFeedback } from '../utils/haptics';
+import { i18n } from '../localization/i18n';
 
 export default function RoundDetailsScreen({ route, navigation }) {
   const { round } = route.params;
@@ -14,7 +15,7 @@ export default function RoundDetailsScreen({ route, navigation }) {
   useFocusEffect(
     useCallback(() => {
       loadDetails();
-    }, []),
+    }, [])
   );
 
   async function loadDetails() {
@@ -25,11 +26,11 @@ export default function RoundDetailsScreen({ route, navigation }) {
        WHERE scores.round_id = ?
        GROUP BY players.id
        ORDER BY total`,
-      round.id,
+      round.id
     );
     const scoreRows = await db.getAllAsync(
-      "SELECT player_id, hole, strokes FROM scores WHERE round_id = ? ORDER BY hole",
-      round.id,
+      'SELECT player_id, hole, strokes FROM scores WHERE round_id = ? ORDER BY hole',
+      round.id
     );
     setPlayers(playerRows);
     setHoleScores(scoreRows);
@@ -38,8 +39,8 @@ export default function RoundDetailsScreen({ route, navigation }) {
   function describeHoles(playerId) {
     return holeScores
       .filter((score) => score.player_id === playerId)
-      .map((score) => `Hole ${score.hole}, ${score.strokes}`)
-      .join(". ");
+      .map((score) => i18n.t('roundDetails.holeScore', { hole: score.hole, strokes: score.strokes }))
+      .join('. ');
   }
 
   function editRound() {
@@ -50,7 +51,7 @@ export default function RoundDetailsScreen({ route, navigation }) {
         .map((score) => score.strokes);
     }
 
-    navigation.navigate("Edit Round", {
+    navigation.navigate('Edit Round', {
       roundId: round.id,
       course: round.course,
       holes: round.holes,
@@ -61,24 +62,26 @@ export default function RoundDetailsScreen({ route, navigation }) {
 
   function confirmDelete() {
     warningFeedback();
-    Alert.alert("Delete Round", `Delete your round at ${round.course}? This can't be undone.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: deleteRound },
-    ]);
+    Alert.alert(
+      i18n.t('roundDetails.deleteTitle'),
+      i18n.t('roundDetails.deleteMessage', { course: round.course }),
+      [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('roundDetails.delete'), style: 'destructive', onPress: deleteRound },
+      ]
+    );
   }
 
   async function deleteRound() {
-    await db.runAsync("DELETE FROM rounds WHERE id = ?", round.id);
+    await db.runAsync('DELETE FROM rounds WHERE id = ?', round.id);
     navigation.goBack();
   }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.course} accessibilityRole="header">
-        {round.course}
-      </Text>
+      <Text style={styles.course} accessibilityRole="header">{round.course}</Text>
       <Text style={styles.subtitle}>
-        {new Date(round.date).toLocaleDateString()} · {round.holes} holes
+        {new Date(round.date).toLocaleDateString()} · {i18n.t('common.holesCount', { count: round.holes })}
       </Text>
 
       {players.map((player) => (
@@ -88,7 +91,11 @@ export default function RoundDetailsScreen({ route, navigation }) {
             <Text style={styles.playerTotal}>{player.total}</Text>
           </View>
 
-          <View style={styles.holeGrid} accessible={true} accessibilityLabel={describeHoles(player.id)}>
+          <View
+            style={styles.holeGrid}
+            accessible={true}
+            accessibilityLabel={describeHoles(player.id)}
+          >
             {holeScores
               .filter((score) => score.player_id === player.id)
               .map((score) => (
@@ -102,11 +109,11 @@ export default function RoundDetailsScreen({ route, navigation }) {
       ))}
 
       <Pressable style={styles.editButton} onPress={editRound} accessibilityRole="button">
-        <Text style={styles.deleteButtonText}>Edit Round</Text>
+        <Text style={styles.deleteButtonText}>{i18n.t('roundDetails.editRound')}</Text>
       </Pressable>
 
       <Pressable style={styles.deleteButton} onPress={confirmDelete} accessibilityRole="button">
-        <Text style={styles.deleteButtonText}>Delete Round</Text>
+        <Text style={styles.deleteButtonText}>{i18n.t('roundDetails.deleteRound')}</Text>
       </Pressable>
     </ScrollView>
   );

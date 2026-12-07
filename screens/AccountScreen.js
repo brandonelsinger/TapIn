@@ -7,6 +7,7 @@ import { colors } from "../theme/colors";
 import { resetDatabase } from "../database/db";
 import { clearProfileName, getProfileName, saveProfileName } from "../database/profile";
 import { successFeedback, warningFeedback } from "../utils/haptics";
+import { i18n } from '../localization/i18n';
 
 export default function AccountScreen() {
   const db = useSQLiteContext();
@@ -52,12 +53,12 @@ export default function AccountScreen() {
   function confirmReset() {
     warningFeedback();
     Alert.alert(
-      "Reset App",
-      `This will permanently delete all players, saved rounds, and your profile name. This can't be undone.`,
+      i18n.t('account.resetApp'),
+      i18n.t('account.resetMessage'),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Reset", style: "destructive", onPress: resetApp },
-      ],
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('account.reset'), style: 'destructive', onPress: resetApp },
+      ]
     );
   }
 
@@ -66,13 +67,13 @@ export default function AccountScreen() {
     await clearProfileName();
     setIsEditing(false);
     loadAccount();
-    Alert.alert("App reset", "TapIn is back to a fresh start.");
+    Alert.alert(i18n.t('account.resetDoneTitle'), i18n.t('account.resetDoneMessage'));
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-        <Text style={styles.label}>Name</Text>
+        <Text style={styles.label}>{i18n.t('account.name')}</Text>
 
         {isEditing ? (
           <View>
@@ -80,27 +81,37 @@ export default function AccountScreen() {
               style={styles.input}
               value={draftName}
               onChangeText={setDraftName}
-              placeholder="Your name"
+              placeholder={i18n.t('account.namePlaceholder')}
               autoFocus
               onSubmitEditing={saveName}
-              accessibilityLabel="Your name"
+              accessibilityLabel={i18n.t('account.namePlaceholder')}
             />
             <View style={styles.editRow}>
               <Pressable
                 style={[styles.smallButton, styles.cancelButton]}
                 onPress={cancelEditing}
-                accessibilityRole="button">
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelButtonText}>{i18n.t('common.cancel')}</Text>
               </Pressable>
-              <Pressable style={styles.smallButton} onPress={saveName} accessibilityRole="button">
-                <Text style={styles.buttonText}>Save</Text>
+              <Pressable
+                style={styles.smallButton}
+                onPress={saveName}
+                accessibilityRole="button"
+              >
+                <Text style={styles.buttonText}>{i18n.t('common.save')}</Text>
               </Pressable>
             </View>
           </View>
         ) : (
           <View style={styles.nameRow}>
-            <Text style={styles.nameText}>{profileName || "Not set"}</Text>
-            <Pressable onPress={startEditing} accessibilityRole="button" accessibilityLabel="Edit name" hitSlop={12}>
+            <Text style={styles.nameText}>{profileName || i18n.t('account.notSet')}</Text>
+            <Pressable
+              onPress={startEditing}
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t('account.editName')}
+              hitSlop={12}
+            >
               <Ionicons name="create-outline" size={26} color={colors.primary} />
             </Pressable>
           </View>
@@ -108,17 +119,18 @@ export default function AccountScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.label}>Your TapIn Stats</Text>
-        <Text style={styles.statText}>Players: {stats.players}</Text>
-        <Text style={styles.statText}>Saved rounds: {stats.rounds}</Text>
+        <Text style={styles.label}>{i18n.t('account.stats')}</Text>
+        <Text style={styles.statText}>{i18n.t('account.playersStat', { count: stats.players })}</Text>
+        <Text style={styles.statText}>{i18n.t('account.roundsStat', { count: stats.rounds })}</Text>
       </View>
 
       <Pressable
         style={styles.resetButton}
         onPress={confirmReset}
         accessibilityRole="button"
-        accessibilityHint="Deletes all players, saved rounds, and your name">
-        <Text style={styles.buttonText}>Reset App</Text>
+        accessibilityHint={i18n.t('account.resetHint')}
+      >
+        <Text style={styles.buttonText}>{i18n.t('account.resetApp')}</Text>
       </Pressable>
     </View>
   );

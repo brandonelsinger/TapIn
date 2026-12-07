@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSQLiteContext } from "expo-sqlite";
 import { colors } from "../theme/colors";
 import { selectFeedback, successFeedback, tapFeedback, warningFeedback } from "../utils/haptics";
+import { i18n } from '../localization/i18n';
 
 function makeEmptyScores(players, holes) {
   const emptyScores = {};
@@ -24,9 +25,9 @@ export default function ScoreEntryScreen({ route, navigation }) {
   const holeComplete = players.every((player) => scores[player.id][hole - 1] > 0);
   const allHolesComplete = players.every((player) => scores[player.id].every((strokes) => strokes > 0));
 
-  let nextLabel = "Next Hole";
+  let nextLabel = i18n.t('scoreEntry.nextHole');
   if (isLastHole) {
-    nextLabel = isEditing ? "Save Changes" : "Finish Round";
+    nextLabel = isEditing ? i18n.t('scoreEntry.saveChanges') : i18n.t('scoreEntry.finishRound');
   }
 
   function changeStrokes(playerId, amount) {
@@ -54,7 +55,9 @@ export default function ScoreEntryScreen({ route, navigation }) {
     const newHole = hole - 1;
     selectFeedback();
     setHole(newHole);
-    AccessibilityInfo.announceForAccessibility(`Hole ${newHole} of ${holes}`);
+    AccessibilityInfo.announceForAccessibility(
+      i18n.t('scoreEntry.holeOf', { hole: newHole, holes: holes })
+    );
   }
 
   function nextHole() {
@@ -62,7 +65,9 @@ export default function ScoreEntryScreen({ route, navigation }) {
       const newHole = hole + 1;
       selectFeedback();
       setHole(newHole);
-      AccessibilityInfo.announceForAccessibility(`Hole ${newHole} of ${holes}`);
+      AccessibilityInfo.announceForAccessibility(
+      i18n.t('scoreEntry.holeOf', { hole: newHole, holes: holes })
+    );
     } else if (isEditing) {
       updateRound();
     } else {
@@ -96,7 +101,10 @@ export default function ScoreEntryScreen({ route, navigation }) {
     });
 
     successFeedback();
-    Alert.alert("Round saved!", `${course} has been added to your saved rounds.`);
+    Alert.alert(
+      i18n.t('scoreEntry.savedTitle'),
+      i18n.t('scoreEntry.savedMessage', { course: course })
+    );
     navigation.popToTop();
   }
 
@@ -116,7 +124,10 @@ export default function ScoreEntryScreen({ route, navigation }) {
     });
 
     successFeedback();
-    Alert.alert("Round updated!", `Your changes to ${course} have been saved.`);
+    Alert.alert(
+      i18n.t('scoreEntry.updatedTitle'),
+      i18n.t('scoreEntry.updatedMessage', { course: course })
+    );
     navigation.goBack();
   }
 
@@ -124,7 +135,7 @@ export default function ScoreEntryScreen({ route, navigation }) {
     <View style={styles.container}>
       <Text style={styles.course}>{course}</Text>
       <Text style={styles.holeText} accessibilityRole="header">
-        Hole {hole} of {holes}
+        {i18n.t('scoreEntry.holeOf', { hole: hole, holes: holes })}
       </Text>
 
       <ScrollView style={styles.list}>
@@ -132,25 +143,33 @@ export default function ScoreEntryScreen({ route, navigation }) {
           <View key={player.id} style={styles.playerRow}>
             <View>
               <Text style={styles.playerName}>{player.name}</Text>
-              <Text style={styles.totalText}>Total: {getTotal(player.id)}</Text>
+              <Text style={styles.totalText}>
+                {i18n.t('scoreEntry.total', { total: getTotal(player.id) })}
+              </Text>
             </View>
 
             <View style={styles.counter}>
               <Pressable
                 onPress={() => changeStrokes(player.id, -1)}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove a stroke for ${player.name}`}>
+                accessibilityLabel={i18n.t('scoreEntry.removeStroke', { name: player.name })}
+              >
                 <Ionicons name="remove-circle" size={44} color={colors.primary} />
               </Pressable>
               <Text
                 style={styles.strokes}
-                accessibilityLabel={`${player.name}: ${scores[player.id][hole - 1]} strokes on this hole`}>
+                accessibilityLabel={i18n.t('scoreEntry.strokesOnHole', {
+                  name: player.name,
+                  count: scores[player.id][hole - 1],
+                })}
+              >
                 {scores[player.id][hole - 1]}
               </Text>
               <Pressable
                 onPress={() => changeStrokes(player.id, 1)}
                 accessibilityRole="button"
-                accessibilityLabel={`Add a stroke for ${player.name}`}>
+                accessibilityLabel={i18n.t('scoreEntry.addStroke', { name: player.name })}
+              >
                 <Ionicons name="add-circle" size={44} color={colors.primary} />
               </Pressable>
             </View>
@@ -164,15 +183,17 @@ export default function ScoreEntryScreen({ route, navigation }) {
           onPress={previousHole}
           disabled={hole === 1}
           accessibilityRole="button"
-          accessibilityState={{ disabled: hole === 1 }}>
-          <Text style={styles.navButtonText}>Previous</Text>
+          accessibilityState={{ disabled: hole === 1 }}
+        >
+          <Text style={styles.navButtonText}>{i18n.t('scoreEntry.previous')}</Text>
         </Pressable>
         <Pressable
           style={[styles.navButton, !holeComplete && styles.navButtonDisabled]}
           onPress={nextHole}
           disabled={!holeComplete}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !holeComplete }}>
+          accessibilityState={{ disabled: !holeComplete }}
+        >
           <Text style={styles.navButtonText}>{nextLabel}</Text>
         </Pressable>
       </View>
@@ -183,8 +204,9 @@ export default function ScoreEntryScreen({ route, navigation }) {
           onPress={updateRound}
           disabled={!allHolesComplete}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !allHolesComplete }}>
-          <Text style={styles.navButtonText}>Save Changes</Text>
+          accessibilityState={{ disabled: !allHolesComplete }}
+        >
+          <Text style={styles.navButtonText}>{i18n.t('scoreEntry.saveChanges')}</Text>
         </Pressable>
       )}
     </View>

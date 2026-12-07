@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
-import { useSQLiteContext } from "expo-sqlite";
-import { colors } from "../theme/colors";
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSQLiteContext } from 'expo-sqlite';
+import { colors } from '../theme/colors';
+import { i18n } from '../localization/i18n';
 
 export default function SavedRoundsScreen({ navigation }) {
   const db = useSQLiteContext();
@@ -12,11 +13,11 @@ export default function SavedRoundsScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       loadRounds();
-    }, []),
+    }, [])
   );
 
   async function loadRounds() {
-    const rows = await db.getAllAsync("SELECT * FROM rounds ORDER BY date DESC");
+    const rows = await db.getAllAsync('SELECT * FROM rounds ORDER BY date DESC');
     setRounds(rows);
   }
 
@@ -28,9 +29,10 @@ export default function SavedRoundsScreen({ navigation }) {
         renderItem={({ item }) => (
           <Pressable
             style={styles.roundRow}
-            onPress={() => navigation.navigate("Round Details", { round: item })}
+            onPress={() => navigation.navigate('Round Details', { round: item })}
             accessibilityRole="button"
-            accessibilityHint="Opens the round details">
+            accessibilityHint={i18n.t('savedRounds.openHint')}
+          >
             <View style={styles.roundInfo}>
               <Text style={styles.course}>{item.course}</Text>
               <Text style={styles.date}>{new Date(item.date).toLocaleDateString()}</Text>
@@ -41,7 +43,9 @@ export default function SavedRoundsScreen({ navigation }) {
             <Ionicons name="chevron-forward" size={22} color={colors.inactive} />
           </Pressable>
         )}
-        ListEmptyComponent={<Text style={styles.emptyText}>No saved rounds yet. Go play some golf!</Text>}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>{i18n.t('savedRounds.empty')}</Text>
+        }
       />
     </View>
   );

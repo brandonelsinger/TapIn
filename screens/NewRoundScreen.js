@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useSQLiteContext } from "expo-sqlite";
-import { colors } from "../theme/colors";
-import { selectFeedback } from "../utils/haptics";
+import { useEffect, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSQLiteContext } from 'expo-sqlite';
+import { colors } from '../theme/colors';
+import { selectFeedback } from '../utils/haptics';
+import { i18n } from '../localization/i18n';
 
 export default function NewRoundScreen({ navigation }) {
   const db = useSQLiteContext();
-  const [course, setCourse] = useState("");
+  const [course, setCourse] = useState('');
   const [holes, setHoles] = useState(18);
   const [players, setPlayers] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -17,7 +18,7 @@ export default function NewRoundScreen({ navigation }) {
   }, []);
 
   async function loadPlayers() {
-    const rows = await db.getAllAsync("SELECT * FROM players ORDER BY name");
+    const rows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
     setPlayers(rows);
   }
 
@@ -35,11 +36,11 @@ export default function NewRoundScreen({ navigation }) {
     setHoles(number);
   }
 
-  const canStart = course.trim() !== "" && selectedIds.length > 0;
+  const canStart = course.trim() !== '' && selectedIds.length > 0;
 
   function startRound() {
     const roundPlayers = players.filter((player) => selectedIds.includes(player.id));
-    navigation.navigate("Score Entry", {
+    navigation.navigate('Score Entry', {
       course: course.trim(),
       holes: holes,
       players: roundPlayers,
@@ -48,36 +49,38 @@ export default function NewRoundScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Course</Text>
+      <Text style={styles.label}>{i18n.t('newRound.course')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="Course name"
+        placeholder={i18n.t('newRound.coursePlaceholder')}
         value={course}
         onChangeText={setCourse}
-        accessibilityLabel="Course name"
+        accessibilityLabel={i18n.t('newRound.coursePlaceholder')}
       />
 
-      <Text style={styles.label}>Holes</Text>
+      <Text style={styles.label}>{i18n.t('newRound.holes')}</Text>
       <View style={styles.holesRow}>
         <Pressable
           style={[styles.holesButton, holes === 9 && styles.holesButtonSelected]}
           onPress={() => chooseHoles(9)}
           accessibilityRole="radio"
-          accessibilityLabel="9 holes"
-          accessibilityState={{ selected: holes === 9 }}>
+          accessibilityLabel={i18n.t('common.holesCount', { count: 9 })}
+          accessibilityState={{ selected: holes === 9 }}
+        >
           <Text style={[styles.holesText, holes === 9 && styles.holesTextSelected]}>9</Text>
         </Pressable>
         <Pressable
           style={[styles.holesButton, holes === 18 && styles.holesButtonSelected]}
           onPress={() => chooseHoles(18)}
           accessibilityRole="radio"
-          accessibilityLabel="18 holes"
-          accessibilityState={{ selected: holes === 18 }}>
+          accessibilityLabel={i18n.t('common.holesCount', { count: 18 })}
+          accessibilityState={{ selected: holes === 18 }}
+        >
           <Text style={[styles.holesText, holes === 18 && styles.holesTextSelected]}>18</Text>
         </Pressable>
       </View>
 
-      <Text style={styles.label}>Players</Text>
+      <Text style={styles.label}>{i18n.t('newRound.players')}</Text>
       <FlatList
         style={styles.list}
         data={players}
@@ -90,9 +93,10 @@ export default function NewRoundScreen({ navigation }) {
               onPress={() => togglePlayer(item.id)}
               accessibilityRole="checkbox"
               accessibilityLabel={item.name}
-              accessibilityState={{ checked: isSelected }}>
+              accessibilityState={{ checked: isSelected }}
+            >
               <Ionicons
-                name={isSelected ? "checkmark-circle" : "ellipse-outline"}
+                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={26}
                 color={isSelected ? colors.primary : colors.inactive}
               />
@@ -100,7 +104,9 @@ export default function NewRoundScreen({ navigation }) {
             </Pressable>
           );
         }}
-        ListEmptyComponent={<Text style={styles.emptyText}>Add players on the Players tab first.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>{i18n.t('newRound.empty')}</Text>
+        }
       />
 
       <Pressable
@@ -109,12 +115,14 @@ export default function NewRoundScreen({ navigation }) {
         disabled={!canStart}
         accessibilityRole="button"
         accessibilityState={{ disabled: !canStart }}
-        accessibilityHint="Enter a course name and choose at least one player to start">
-        <Text style={styles.startButtonText}>Start Round</Text>
+        accessibilityHint={i18n.t('newRound.startHint')}
+      >
+        <Text style={styles.startButtonText}>{i18n.t('newRound.startRound')}</Text>
       </Pressable>
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
