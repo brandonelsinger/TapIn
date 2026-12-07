@@ -5,6 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from './theme/colors';
 import { SQLiteProvider } from 'expo-sqlite';
 import { setupDatabase } from './database/db';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import NewRoundScreen from './screens/NewRoundScreen';
+import ScoreEntryScreen from './screens/ScoreEntryScreen';
 
 import GolfScreen from './screens/GolfScreen';
 import PlayersScreen from './screens/PlayersScreen';
@@ -12,6 +15,23 @@ import SavedRoundsScreen from './screens/SavedRoundsScreen';
 import AccountScreen from './screens/AccountScreen';
 
 const Tab = createBottomTabNavigator();
+
+const Stack = createNativeStackNavigator();
+
+function GolfStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.white,
+      }}
+    >
+      <Stack.Screen name="Golf Home" component={GolfScreen} options={{ title: 'Golf' }} />
+      <Stack.Screen name="New Round" component={NewRoundScreen} />
+      <Stack.Screen name="Score Entry" component={ScoreEntryScreen} />
+    </Stack.Navigator>
+  );
+}
 
 export default function App() {
   return (
@@ -38,7 +58,7 @@ export default function App() {
             },
           })}
         >
-          <Tab.Screen name="Golf" component={GolfScreen} />
+          <Tab.Screen name="Golf" component={GolfStack} options={{ headerShown: false }} />
           <Tab.Screen name="Players" component={PlayersScreen} />
           <Tab.Screen name="Saved Rounds" component={SavedRoundsScreen} />
           <Tab.Screen name="Account" component={AccountScreen} />
