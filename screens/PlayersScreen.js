@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 
@@ -7,14 +8,36 @@ export default function PlayersScreen() {
   const db = useSQLiteContext();
   const [name, setName] = useState('');
   const [players, setPlayers] = useState([]);
+  const [roundTotals, setRoundTotals] = useState([]);
 
-  useEffect(() => {
-    loadPlayers();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadPlayers();
+    }, [])
+  );
 
   async function loadPlayers() {
-    const rows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
-    setPlayers(rows);
+    const playerRows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
+    const totalRows = await db.getAllAsync(
+      `SELECT scores.player_id, rounds.holes, SUM(scores.strokes) AS total
+       FROM scores
+       JOIN rounds ON rounds.id = scores.round_id
+       GROUP BY scores.round_id, scores.player_id`
+    );
+    setPlayers(playerRows);
+    setRoundTotals(totalRows);
+  }
+
+  function getBest(playerId, holes) {
+    let best = null;
+    for (const row of roundTotals) {
+      if (row.player_id === playerId && row.holes === holes) {
+        if (best === null || row.total < best) {
+          best = row.total;
+        }
+      }
+    }
+    return best === null ? '–' : best;
   }
 
   async function addPlayer() {
@@ -24,6 +47,17 @@ export default function PlayersScreen() {
     await db.runAsync('INSERT INTO players (name) VALUES (?)', trimmed);
     setName('');
     loadPlayers();
+  }
+
+  function confirmRemove(player) {
+    Alert.alert(
+      'Remove Player',
+      `Remove ${player.name}? Their scores will also be removed from saved rounds.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => removePlayer(player.id) },
+      ]
+    );
   }
 
   async function removePlayer(id) {
@@ -46,23 +80,34 @@ export default function PlayersScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.headerRow}>
+        <Text style={[styles.headerText, styles.nameColumn]}>NAME</Text>
+        <Text style={[styles.headerText, styles.scoreColumn]}>BEST 9</Text>
+        <Text style={[styles.headerText, styles.scoreColumn]}>BEST 18</Text>
+      </View>
+
       <FlatList
         data={players}
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <Pressable style={styles.playerRow} onPress={() => removePlayer(item.id)}>
-            <Text style={styles.playerName}>{item.name}</Text>
-            <Text style={styles.removeHint}>Tap to remove</Text>
+        renderItem={({ item, index }) => (
+          <Pressable
+            style={[styles.playerRow, index % 2 === 1 && styles.playerRowStriped]}
+            onLongPress={() => confirmRemove(item)}
+          >
+            <Text style={[styles.playerName, styles.nameColumn]}>{item.name}</Text>
+            <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 9)}</Text>
+            <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 18)}</Text>
           </Pressable>
         )}
         ListEmptyComponent={
           <Text style={styles.emptyText}>No players yet. Add one above!</Text>
         }
       />
+
+      <Text style={styles.hint}>Press and hold a player to remove them.</Text>
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: {
@@ -96,25 +141,52 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  playerRow: {
-    backgroundColor: colors.white,
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 8,
+  headerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    backgroundColor: colors.primary,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  headerText: {
+    color: colors.white,
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  nameColumn: {
+    flex: 1,
+  },
+  scoreColumn: {
+    width: 70,
+    textAlign: 'center',
+  },
+  playerRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.white,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+  },
+  playerRowStriped: {
+    backgroundColor: colors.stripe,
   },
   playerName: {
-    fontSize: 18,
+    fontSize: 17,
   },
-  removeHint: {
-    color: colors.inactive,
-    fontSize: 12,
+  scoreText: {
+    fontSize: 17,
+    fontWeight: 'bold',
   },
   emptyText: {
     textAlign: 'center',
     color: colors.inactive,
     marginTop: 32,
+  },
+  hint: {
+    textAlign: 'center',
+    color: colors.inactive,
+    fontSize: 12,
+    marginTop: 8,
   },
 });

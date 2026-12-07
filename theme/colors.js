@@ -4,4 +4,5 @@ export const colors = {
   inactive: '#9E9E9E',
   background: '#F1F8E9',
   danger: '#C62828',
+  stripe: '#E8F5E9',
 };
