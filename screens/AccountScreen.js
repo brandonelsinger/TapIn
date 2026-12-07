@@ -9,6 +9,7 @@ import { clearProfileName, getProfileName, saveProfileName } from "../database/p
 import { successFeedback, warningFeedback } from "../utils/haptics";
 import { i18n } from '../localization/i18n';
 import { formatDecimal } from '../localization/format';
+import { seedDemoData } from '../database/seed';
 
 export default function AccountScreen() {
   const db = useSQLiteContext();
@@ -54,6 +55,24 @@ export default function AccountScreen() {
     successFeedback();
     setProfileName(trimmed);
     setIsEditing(false);
+  }
+
+  function confirmLoadDemo() {
+    Alert.alert(
+      'Load Demo Data',
+      'This replaces all players and saved rounds with sample data.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Load', onPress: loadDemo },
+      ]
+    );
+  }
+
+  async function loadDemo() {
+    await seedDemoData(db);
+    successFeedback();
+    loadAccount();
+    Alert.alert('Demo data loaded', 'Check the Players and Saved Rounds tabs!');
   }
 
   function confirmReset() {
@@ -134,6 +153,16 @@ export default function AccountScreen() {
           })}
         </Text>
       </View>
+
+      {__DEV__ && (
+        <Pressable
+          style={styles.demoButton}
+          onPress={confirmLoadDemo}
+          accessibilityRole="button"
+        >
+          <Text style={styles.demoButtonText}>Load Demo Data</Text>
+        </Pressable>
+      )}
 
       <Pressable
         style={styles.resetButton}
@@ -218,5 +247,17 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
     marginTop: "auto",
+  },
+  demoButton: {
+    borderColor: colors.primary,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  demoButtonText: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
