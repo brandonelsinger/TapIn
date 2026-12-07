@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
@@ -9,17 +9,72 @@ import { i18n } from '../localization/i18n';
 export default function NewRoundScreen({ navigation }) {
   const db = useSQLiteContext();
   const [course, setCourse] = useState('');
+  const [courses, setCourses] = useState([]);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isAddingCourse, setIsAddingCourse] = useState(false);
   const [holes, setHoles] = useState(18);
   const [players, setPlayers] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
 
   useEffect(() => {
     loadPlayers();
+    loadCourses();
   }, []);
 
   async function loadPlayers() {
     const rows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
     setPlayers(rows);
+  }
+
+  async function loadCourses() {
+    const rows = await db.getAllAsync('SELECT DISTINCT course FROM rounds ORDER BY course');
+    const courseNames = rows.map((row) => row.course);
+    setCourses(courseNames);
+    if (courseNames.length === 0) {
+      setIsAddingCourse(true);
+    }
+  }
+
+  function toggleDropdown() {
+    selectFeedback();
+    setIsDropdownOpen(!isDropdownOpen);
+  }
+
+  function chooseCourse(name) {
+    selectFeedback();
+    setCourse(name);
+    setIsDropdownOpen(false);
+  }
+
+  function startAddCourse() {
+    selectFeedback();
+    setCourse('');
+    setIsDropdownOpen(false);
+    setIsAddingCourse(true);
+  }
+
+  function cancelAddCourse() {
+    setCourse('');
+    setIsAddingCourse(false);
+  }
+
+  function confirmNewCourse() {
+    const typedCourse = course.trim();
+    if (typedCourse === '') return;
+
+    const existingCourse = courses.find(
+      (savedCourse) => savedCourse.toLowerCase() === typedCourse.toLowerCase()
+    );
+
+    if (existingCourse) {
+      setCourse(existingCourse);
+    } else {
+      setCourses([...courses, typedCourse].sort());
+      setCourse(typedCourse);
+    }
+
+    selectFeedback();
+    setIsAddingCourse(false);
   }
 
   function togglePlayer(id) {
@@ -39,9 +94,15 @@ export default function NewRoundScreen({ navigation }) {
   const canStart = course.trim() !== '' && selectedIds.length > 0;
 
   function startRound() {
+    const typedCourse = course.trim();
+    const existingCourse = courses.find(
+      (savedCourse) => savedCourse.toLowerCase() === typedCourse.toLowerCase()
+    );
+    const finalCourse = existingCourse ? existingCourse : typedCourse;
+
     const roundPlayers = players.filter((player) => selectedIds.includes(player.id));
     navigation.navigate('Score Entry', {
-      course: course.trim(),
+      course: finalCourse,
       holes: holes,
       players: roundPlayers,
     });
@@ -50,13 +111,81 @@ export default function NewRoundScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{i18n.t('newRound.course')}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder={i18n.t('newRound.coursePlaceholder')}
-        value={course}
-        onChangeText={setCourse}
-        accessibilityLabel={i18n.t('newRound.coursePlaceholder')}
-      />
+
+      {isAddingCourse ? (
+        <View style={styles.addCourseRow}>
+          <TextInput
+            style={[styles.input, styles.addCourseInput]}
+            placeholder={i18n.t('newRound.coursePlaceholder')}
+            value={course}
+            onChangeText={setCourse}
+            autoFocus={courses.length > 0}
+            accessibilityLabel={i18n.t('newRound.coursePlaceholder')}
+            onSubmitEditing={confirmNewCourse}
+            returnKeyType="done"
+          />
+          {courses.length > 0 && (
+            <Pressable
+              style={styles.cancelAddButton}
+              onPress={cancelAddCourse}
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t('common.cancel')}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={28} color={colors.inactive} />
+            </Pressable>
+          )}
+        </View>
+      ) : (
+        <View>
+          <Pressable
+            style={styles.dropdownField}
+            onPress={toggleDropdown}
+            accessibilityRole="button"
+            accessibilityLabel={course === '' ? i18n.t('newRound.chooseCourse') : course}
+            accessibilityState={{ expanded: isDropdownOpen }}
+          >
+            <Text style={course === '' ? styles.dropdownPlaceholder : styles.dropdownText}>
+              {course === '' ? i18n.t('newRound.chooseCourse') : course}
+            </Text>
+            <Ionicons
+              name={isDropdownOpen ? 'chevron-up' : 'chevron-down'}
+              size={22}
+              color={colors.primary}
+            />
+          </Pressable>
+
+          {isDropdownOpen && (
+            <View style={styles.dropdownList}>
+              <ScrollView style={styles.dropdownScroll}>
+                {courses.map((savedCourse) => (
+                  <Pressable
+                    key={savedCourse}
+                    style={styles.dropdownItem}
+                    onPress={() => chooseCourse(savedCourse)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: savedCourse === course }}
+                  >
+                    <Text style={styles.dropdownItemText}>{savedCourse}</Text>
+                    {savedCourse === course && (
+                      <Ionicons name="checkmark" size={20} color={colors.primary} />
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+
+              <Pressable
+                style={styles.addCourseItem}
+                onPress={startAddCourse}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
+                <Text style={styles.addCourseText}>{i18n.t('newRound.addNewCourse')}</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      )}
 
       <Text style={styles.label}>{i18n.t('newRound.holes')}</Text>
       <View style={styles.holesRow}>
@@ -123,7 +252,6 @@ export default function NewRoundScreen({ navigation }) {
   );
 }
 
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -132,7 +260,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     marginBottom: 8,
     marginTop: 8,
   },
@@ -145,8 +273,73 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 16,
   },
+  addCourseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addCourseInput: {
+    flex: 1,
+  },
+  cancelAddButton: {
+    marginLeft: 8,
+  },
+  dropdownField: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  dropdownText: {
+    fontSize: 16,
+  },
+  dropdownPlaceholder: {
+    fontSize: 16,
+    color: colors.inactive,
+  },
+  dropdownList: {
+    backgroundColor: colors.white,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    borderRadius: 8,
+    marginTop: 4,
+  },
+  dropdownScroll: {
+    maxHeight: 200,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.inactive,
+  },
+  dropdownItemText: {
+    fontSize: 16,
+  },
+  addCourseItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: colors.stripe,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
+  },
+  addCourseText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.primary,
+    marginLeft: 8,
+  },
   holesRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
   },
   holesButton: {
     flex: 1,
@@ -154,7 +347,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
     paddingVertical: 12,
-    alignItems: "center",
+    alignItems: 'center',
     marginRight: 8,
     backgroundColor: colors.white,
   },
@@ -164,7 +357,7 @@ const styles = StyleSheet.create({
   holesText: {
     fontSize: 18,
     color: colors.primary,
-    fontWeight: "bold",
+    fontWeight: 'bold',
   },
   holesTextSelected: {
     color: colors.white,
@@ -173,8 +366,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   playerRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.white,
     borderRadius: 8,
     padding: 14,
@@ -185,7 +378,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   emptyText: {
-    textAlign: "center",
+    textAlign: 'center',
     color: colors.inactive,
     marginTop: 24,
   },
@@ -193,7 +386,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 16,
-    alignItems: "center",
+    alignItems: 'center',
     marginTop: 8,
   },
   startButtonDisabled: {
@@ -202,6 +395,6 @@ const styles = StyleSheet.create({
   startButtonText: {
     color: colors.white,
     fontSize: 18,
-    fontWeight: "bold",
+    fontWeight: 'bold',
   },
 });

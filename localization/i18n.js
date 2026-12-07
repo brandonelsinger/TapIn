@@ -56,6 +56,8 @@ const translations = {
       empty: 'Add players on the Players tab first.',
       startRound: 'Start Round',
       startHint: 'Enter a course name and choose at least one player to start',
+      chooseCourse: 'Choose a course',
+      addNewCourse: 'Add New Course',
     },
     scoreEntry: {
       holeOf: 'Hole %{hole} of %{holes}',
@@ -159,6 +161,8 @@ const translations = {
       empty: 'Primero añade jugadores en la pestaña Jugadores.',
       startRound: 'Empezar ronda',
       startHint: 'Escribe el nombre del campo y elige al menos un jugador para empezar',
+      chooseCourse: 'Elige un campo',
+      addNewCourse: 'Añadir campo nuevo',
     },
     scoreEntry: {
       holeOf: 'Hoyo %{hole} de %{holes}',
