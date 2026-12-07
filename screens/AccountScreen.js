@@ -8,13 +8,14 @@ import { resetDatabase } from "../database/db";
 import { clearProfileName, getProfileName, saveProfileName } from "../database/profile";
 import { successFeedback, warningFeedback } from "../utils/haptics";
 import { i18n } from '../localization/i18n';
+import { formatDecimal } from '../localization/format';
 
 export default function AccountScreen() {
   const db = useSQLiteContext();
   const [profileName, setProfileName] = useState("");
   const [draftName, setDraftName] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [stats, setStats] = useState({ players: 0, rounds: 0 });
+  const [stats, setStats] = useState({ players: 0, rounds: 0, average: null });
 
   useFocusEffect(
     useCallback(() => {
@@ -28,7 +29,12 @@ export default function AccountScreen() {
 
     const playerCount = await db.getFirstAsync("SELECT COUNT(*) AS count FROM players");
     const roundCount = await db.getFirstAsync("SELECT COUNT(*) AS count FROM rounds");
-    setStats({ players: playerCount.count, rounds: roundCount.count });
+    const averageRow = await db.getFirstAsync('SELECT AVG(strokes) AS average FROM scores');
+    setStats({
+      players: playerCount.count,
+      rounds: roundCount.count,
+      average: averageRow.average,
+    });
   }
 
   function startEditing() {
@@ -122,6 +128,11 @@ export default function AccountScreen() {
         <Text style={styles.label}>{i18n.t('account.stats')}</Text>
         <Text style={styles.statText}>{i18n.t('account.playersStat', { count: stats.players })}</Text>
         <Text style={styles.statText}>{i18n.t('account.roundsStat', { count: stats.rounds })}</Text>
+        <Text style={styles.statText}>
+          {i18n.t('account.averageStat', {
+            average: stats.average === null ? '–' : formatDecimal(stats.average),
+          })}
+        </Text>
       </View>
 
       <Pressable

@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 import { i18n } from '../localization/i18n';
+import { formatDate } from '../localization/format';
 
 export default function SavedRoundsScreen({ navigation }) {
   const db = useSQLiteContext();
@@ -35,7 +36,7 @@ export default function SavedRoundsScreen({ navigation }) {
           >
             <View style={styles.roundInfo}>
               <Text style={styles.course}>{item.course}</Text>
-              <Text style={styles.date}>{new Date(item.date).toLocaleDateString()}</Text>
+              <Text style={styles.date}>{formatDate(item.date)}</Text>
             </View>
             <View style={styles.holesBadge}>
               <Text style={styles.holesBadgeText}>{item.holes}</Text>

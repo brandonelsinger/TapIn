@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 import { warningFeedback } from '../utils/haptics';
 import { i18n } from '../localization/i18n';
+import { formatDate } from '../localization/format';
 
 export default function RoundDetailsScreen({ route, navigation }) {
   const { round } = route.params;
@@ -81,7 +82,7 @@ export default function RoundDetailsScreen({ route, navigation }) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.course} accessibilityRole="header">{round.course}</Text>
       <Text style={styles.subtitle}>
-        {new Date(round.date).toLocaleDateString()} · {i18n.t('common.holesCount', { count: round.holes })}
+        {formatDate(round.date)} · {i18n.t('common.holesCount', { count: round.holes })}
       </Text>
 
       {players.map((player) => (

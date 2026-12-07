@@ -101,6 +101,7 @@ const translations = {
       reset: 'Reset',
       resetDoneTitle: 'App reset',
       resetDoneMessage: 'TapIn is back to a fresh start.',
+      averageStat: 'Average strokes per hole: %{average}',
     },
   },
 
@@ -203,6 +204,7 @@ const translations = {
       reset: 'Restablecer',
       resetDoneTitle: 'App restablecida',
       resetDoneMessage: 'TapIn vuelve a empezar desde cero.',
+      averageStat: 'Promedio de golpes por hoyo: %{average}',
     },
   },
 };
