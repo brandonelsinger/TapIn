@@ -24,3 +24,12 @@ export async function setupDatabase(db) {
     );
   `);
 }
+
+export async function resetDatabase(db) {
+  await db.execAsync(`
+    DELETE FROM scores;
+    DELETE FROM rounds;
+    DELETE FROM players;
+  `);
+}
+

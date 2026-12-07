@@ -1,12 +1,32 @@
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../theme/colors';
+import { getProfileName } from '../database/profile';
 
 export default function GolfScreen({ navigation }) {
+  const [profileName, setProfileName] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      loadName();
+    }, [])
+  );
+
+  async function loadName() {
+    const savedName = await getProfileName();
+    setProfileName(savedName || '');
+  }
+
+  const firstName = profileName.split(' ')[0];
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>TapIn</Text>
       <Text style={styles.subtitle}>Score Tracker</Text>
-      <Text style={styles.welcome}>Welcome!</Text>
+      <Text style={styles.welcome}>
+        {firstName ? `Welcome, ${firstName}!` : 'Welcome!'}
+      </Text>
 
       <Pressable
         style={styles.startButton}
