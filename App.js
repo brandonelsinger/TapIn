@@ -9,6 +9,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import NewRoundScreen from './screens/NewRoundScreen';
 import ScoreEntryScreen from './screens/ScoreEntryScreen';
 import RoundDetailsScreen from './screens/RoundDetailsScreen';
+import { i18n } from './localization/i18n';
 
 import GolfScreen from './screens/GolfScreen';
 import PlayersScreen from './screens/PlayersScreen';
@@ -27,9 +28,9 @@ function GolfStack() {
         headerTintColor: colors.white,
       }}
     >
-      <Stack.Screen name="Golf Home" component={GolfScreen} options={{ title: 'Golf' }} />
-      <Stack.Screen name="New Round" component={NewRoundScreen} />
-      <Stack.Screen name="Score Entry" component={ScoreEntryScreen} />
+      <Stack.Screen name="Golf Home" component={GolfScreen} options={{ title: i18n.t('titles.golf') }} />
+      <Stack.Screen name="New Round" component={NewRoundScreen} options={{ title: i18n.t('titles.newRound') }} />
+      <Stack.Screen name="Score Entry" component={ScoreEntryScreen} options={{ title: i18n.t('titles.scoreEntry') }} />
     </Stack.Navigator>
   );
 }
@@ -42,13 +43,9 @@ function SavedRoundsStack() {
         headerTintColor: colors.white,
       }}
     >
-      <Stack.Screen
-        name="Saved Rounds List"
-        component={SavedRoundsScreen}
-        options={{ title: 'Saved Rounds' }}
-      />
-      <Stack.Screen name="Round Details" component={RoundDetailsScreen} />
-      <Stack.Screen name="Edit Round" component={ScoreEntryScreen} />
+      <Stack.Screen name="Saved Rounds List" component={SavedRoundsScreen} options={{ title: i18n.t('titles.savedRounds') }} />
+      <Stack.Screen name="Round Details" component={RoundDetailsScreen} options={{ title: i18n.t('titles.roundDetails') }} />
+      <Stack.Screen name="Edit Round" component={ScoreEntryScreen} options={{ title: i18n.t('titles.editRound') }} />
     </Stack.Navigator>
   );
 }
@@ -78,10 +75,10 @@ export default function App() {
             },
           })}
         >
-          <Tab.Screen name="Golf" component={GolfStack} options={{ headerShown: false }} />
-          <Tab.Screen name="Players" component={PlayersScreen} />
-          <Tab.Screen name="Saved Rounds" component={SavedRoundsStack} options={{ headerShown: false }} />
-          <Tab.Screen name="Account" component={AccountScreen} />
+          <Tab.Screen name="Golf" component={GolfStack} options={{ headerShown: false, title: i18n.t('tabs.golf') }} />
+          <Tab.Screen name="Players" component={PlayersScreen} options={{ title: i18n.t('tabs.players') }} />
+          <Tab.Screen name="Saved Rounds" component={SavedRoundsStack} options={{ headerShown: false, title: i18n.t('tabs.savedRounds') }} />
+          <Tab.Screen name="Account" component={AccountScreen} options={{ title: i18n.t('tabs.account') }} />
         </Tab.Navigator>
         <StatusBar style="auto" />
       </NavigationContainer>

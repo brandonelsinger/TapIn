@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { colors } from "../theme/colors";
 import { getProfileName } from "../database/profile";
+import { i18n } from '../localization/i18n';
 
 export default function GolfScreen({ navigation }) {
   const [profileName, setProfileName] = useState("");
@@ -22,14 +23,20 @@ export default function GolfScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title} accessibilityRole="header">
-        TapIn
+      <Text style={styles.title} accessibilityRole="header">TapIn</Text>
+      <Text style={styles.subtitle}>{i18n.t('golf.subtitle')}</Text>
+      <Text style={styles.welcome}>
+        {firstName
+          ? i18n.t('golf.welcome', { name: firstName })
+          : i18n.t('golf.welcomeNoName')}
       </Text>
-      <Text style={styles.subtitle}>Score Tracker</Text>
-      <Text style={styles.welcome}>{firstName ? `Welcome, ${firstName}!` : "Welcome!"}</Text>
 
-      <Pressable style={styles.startButton} onPress={() => navigation.navigate("New Round")} accessibilityRole="button">
-        <Text style={styles.startButtonText}>Start New Round</Text>
+      <Pressable
+        style={styles.startButton}
+        onPress={() => navigation.navigate('New Round')}
+        accessibilityRole="button"
+      >
+        <Text style={styles.startButtonText}>{i18n.t('golf.startNewRound')}</Text>
       </Pressable>
     </View>
   );

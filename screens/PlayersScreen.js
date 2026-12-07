@@ -4,6 +4,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useSQLiteContext } from "expo-sqlite";
 import { colors } from "../theme/colors";
 import { tapFeedback, warningFeedback } from "../utils/haptics";
+import { i18n } from '../localization/i18n';
 
 export default function PlayersScreen() {
   const db = useSQLiteContext();
@@ -43,7 +44,7 @@ export default function PlayersScreen() {
 
   function describeBest(playerId, holes) {
     const best = getBest(playerId, holes);
-    return best === "–" ? "none yet" : best;
+    return best === '–' ? i18n.t('players.noneYet') : best;
   }
 
   async function addPlayer() {
@@ -58,10 +59,14 @@ export default function PlayersScreen() {
 
   function confirmRemove(player) {
     warningFeedback();
-    Alert.alert("Remove Player", `Remove ${player.name}? Their scores will also be removed from saved rounds.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => removePlayer(player.id) },
-    ]);
+    Alert.alert(
+      i18n.t('players.removeTitle'),
+      i18n.t('players.removeMessage', { name: player.name }),
+      [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('players.remove'), style: 'destructive', onPress: () => removePlayer(player.id) },
+      ]
+    );
   }
 
   async function removePlayer(id) {
@@ -74,25 +79,26 @@ export default function PlayersScreen() {
       <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
-          placeholder="Player name"
+          placeholder={i18n.t('players.placeholder')}
           value={name}
           onChangeText={setName}
           onSubmitEditing={addPlayer}
-          accessibilityLabel="New player name"
+          accessibilityLabel={i18n.t('players.inputLabel')}
         />
         <Pressable
           style={styles.addButton}
           onPress={addPlayer}
           accessibilityRole="button"
-          accessibilityLabel="Add player">
-          <Text style={styles.addButtonText}>Add</Text>
+          accessibilityLabel={i18n.t('players.addLabel')}
+        >
+          <Text style={styles.addButtonText}>{i18n.t('players.add')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.headerRow}>
-        <Text style={[styles.headerText, styles.nameColumn]}>NAME</Text>
-        <Text style={[styles.headerText, styles.scoreColumn]}>BEST 9</Text>
-        <Text style={[styles.headerText, styles.scoreColumn]}>BEST 18</Text>
+        <Text style={[styles.headerText, styles.nameColumn]}>{i18n.t('players.headerName')}</Text>
+        <Text style={[styles.headerText, styles.scoreColumn]}>{i18n.t('players.best9')}</Text>
+        <Text style={[styles.headerText, styles.scoreColumn]}>{i18n.t('players.best18')}</Text>
       </View>
 
       <FlatList
@@ -102,17 +108,24 @@ export default function PlayersScreen() {
           <Pressable
             style={[styles.playerRow, index % 2 === 1 && styles.playerRowStriped]}
             onLongPress={() => confirmRemove(item)}
-            accessibilityLabel={`${item.name}. Best 9: ${describeBest(item.id, 9)}. Best 18: ${describeBest(item.id, 18)}.`}
-            accessibilityHint="Press and hold to remove this player">
+            accessibilityLabel={i18n.t('players.rowLabel', {
+              name: item.name,
+              best9: describeBest(item.id, 9),
+              best18: describeBest(item.id, 18),
+            })}
+            accessibilityHint={i18n.t('players.rowHint')}
+          >
             <Text style={[styles.playerName, styles.nameColumn]}>{item.name}</Text>
             <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 9)}</Text>
             <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 18)}</Text>
           </Pressable>
         )}
-        ListEmptyComponent={<Text style={styles.emptyText}>No players yet. Add one above!</Text>}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>{i18n.t('players.empty')}</Text>
+        }
       />
 
-      <Text style={styles.hint}>Press and hold a player to remove them.</Text>
+      <Text style={styles.hint}>{i18n.t('players.hint')}</Text>
     </View>
   );
 }
