@@ -1,22 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 
 export default function PlayersScreen() {
+  const db = useSQLiteContext();
   const [name, setName] = useState('');
   const [players, setPlayers] = useState([]);
 
-  function addPlayer() {
+  useEffect(() => {
+    loadPlayers();
+  }, []);
+
+  async function loadPlayers() {
+    const rows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
+    setPlayers(rows);
+  }
+
+  async function addPlayer() {
     const trimmed = name.trim();
     if (trimmed === '') return;
 
-    const newPlayer = { id: Date.now().toString(), name: trimmed };
-    setPlayers([...players, newPlayer]);
+    await db.runAsync('INSERT INTO players (name) VALUES (?)', trimmed);
     setName('');
+    loadPlayers();
   }
 
-  function removePlayer(id) {
-    setPlayers(players.filter((player) => player.id !== id));
+  async function removePlayer(id) {
+    await db.runAsync('DELETE FROM players WHERE id = ?', id);
+    loadPlayers();
   }
 
   return (
@@ -36,7 +48,7 @@ export default function PlayersScreen() {
 
       <FlatList
         data={players}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <Pressable style={styles.playerRow} onPress={() => removePlayer(item.id)}>
             <Text style={styles.playerName}>{item.name}</Text>
@@ -50,6 +62,7 @@ export default function PlayersScreen() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {

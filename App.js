@@ -3,6 +3,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from './theme/colors';
+import { SQLiteProvider } from 'expo-sqlite';
+import { setupDatabase } from './database/db';
 
 import GolfScreen from './screens/GolfScreen';
 import PlayersScreen from './screens/PlayersScreen';
@@ -13,34 +15,36 @@ const Tab = createBottomTabNavigator();
 
 export default function App() {
   return (
-    <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: colors.white,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.inactive,
-          tabBarIcon: ({ color, size }) => {
-            let iconName;
-            if (route.name === 'Golf') {
-              iconName = 'golf';
-            } else if (route.name === 'Players') {
-              iconName = 'people';
-            } else if (route.name === 'Saved Rounds') {
-              iconName = 'albums';
-            } else if (route.name === 'Account') {
-              iconName = 'person-circle';
-            }
-            return <Ionicons name={iconName} size={size} color={color} />;
-          },
-        })}
-      >
-        <Tab.Screen name="Golf" component={GolfScreen} />
-        <Tab.Screen name="Players" component={PlayersScreen} />
-        <Tab.Screen name="Saved Rounds" component={SavedRoundsScreen} />
-        <Tab.Screen name="Account" component={AccountScreen} />
-      </Tab.Navigator>
-      <StatusBar style="auto" />
-    </NavigationContainer>
+    <SQLiteProvider databaseName="tapin.db" onInit={setupDatabase}>
+      <NavigationContainer>
+        <Tab.Navigator
+          screenOptions={({ route }) => ({
+            headerStyle: { backgroundColor: colors.primary },
+            headerTintColor: colors.white,
+            tabBarActiveTintColor: colors.primary,
+            tabBarInactiveTintColor: colors.inactive,
+            tabBarIcon: ({ color, size }) => {
+              let iconName;
+              if (route.name === 'Golf') {
+                iconName = 'golf';
+              } else if (route.name === 'Players') {
+                iconName = 'people';
+              } else if (route.name === 'Saved Rounds') {
+                iconName = 'albums';
+              } else if (route.name === 'Account') {
+                iconName = 'person-circle';
+              }
+              return <Ionicons name={iconName} size={size} color={color} />;
+            },
+          })}
+        >
+          <Tab.Screen name="Golf" component={GolfScreen} />
+          <Tab.Screen name="Players" component={PlayersScreen} />
+          <Tab.Screen name="Saved Rounds" component={SavedRoundsScreen} />
+          <Tab.Screen name="Account" component={AccountScreen} />
+        </Tab.Navigator>
+        <StatusBar style="auto" />
+      </NavigationContainer>
+    </SQLiteProvider>
   );
 }
