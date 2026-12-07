@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useSQLiteContext } from 'expo-sqlite';
-import { colors } from '../theme/colors';
-import { selectFeedback, successFeedback, tapFeedback, warningFeedback } from '../utils/haptics';
+import { useState } from "react";
+import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSQLiteContext } from "expo-sqlite";
+import { colors } from "../theme/colors";
+import { selectFeedback, successFeedback, tapFeedback, warningFeedback } from "../utils/haptics";
 
 function makeEmptyScores(players, holes) {
   const emptyScores = {};
@@ -18,19 +18,15 @@ export default function ScoreEntryScreen({ route, navigation }) {
   const isEditing = roundId !== undefined;
   const db = useSQLiteContext();
   const [hole, setHole] = useState(1);
-  const [scores, setScores] = useState(
-    isEditing ? existingScores : makeEmptyScores(players, holes)
-  );
+  const [scores, setScores] = useState(isEditing ? existingScores : makeEmptyScores(players, holes));
 
   const isLastHole = hole === holes;
   const holeComplete = players.every((player) => scores[player.id][hole - 1] > 0);
-  const allHolesComplete = players.every((player) =>
-    scores[player.id].every((strokes) => strokes > 0)
-  );
+  const allHolesComplete = players.every((player) => scores[player.id].every((strokes) => strokes > 0));
 
-  let nextLabel = 'Next Hole';
+  let nextLabel = "Next Hole";
   if (isLastHole) {
-    nextLabel = isEditing ? 'Save Changes' : 'Finish Round';
+    nextLabel = isEditing ? "Save Changes" : "Finish Round";
   }
 
   function changeStrokes(playerId, amount) {
@@ -55,14 +51,18 @@ export default function ScoreEntryScreen({ route, navigation }) {
   }
 
   function previousHole() {
+    const newHole = hole - 1;
     selectFeedback();
-    setHole(hole - 1);
+    setHole(newHole);
+    AccessibilityInfo.announceForAccessibility(`Hole ${newHole} of ${holes}`);
   }
 
   function nextHole() {
     if (!isLastHole) {
+      const newHole = hole + 1;
       selectFeedback();
-      setHole(hole + 1);
+      setHole(newHole);
+      AccessibilityInfo.announceForAccessibility(`Hole ${newHole} of ${holes}`);
     } else if (isEditing) {
       updateRound();
     } else {
@@ -75,23 +75,28 @@ export default function ScoreEntryScreen({ route, navigation }) {
 
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
-        'INSERT INTO rounds (date, course, holes) VALUES (?, ?, ?)',
-        date, course, holes
+        "INSERT INTO rounds (date, course, holes) VALUES (?, ?, ?)",
+        date,
+        course,
+        holes,
       );
       const newRoundId = result.lastInsertRowId;
 
       for (const player of players) {
         for (let i = 0; i < holes; i++) {
           await db.runAsync(
-            'INSERT INTO scores (round_id, player_id, hole, strokes) VALUES (?, ?, ?, ?)',
-            newRoundId, player.id, i + 1, scores[player.id][i]
+            "INSERT INTO scores (round_id, player_id, hole, strokes) VALUES (?, ?, ?, ?)",
+            newRoundId,
+            player.id,
+            i + 1,
+            scores[player.id][i],
           );
         }
       }
     });
 
     successFeedback();
-    Alert.alert('Round saved!', `${course} has been added to your saved rounds.`);
+    Alert.alert("Round saved!", `${course} has been added to your saved rounds.`);
     navigation.popToTop();
   }
 
@@ -100,22 +105,27 @@ export default function ScoreEntryScreen({ route, navigation }) {
       for (const player of players) {
         for (let i = 0; i < holes; i++) {
           await db.runAsync(
-            'UPDATE scores SET strokes = ? WHERE round_id = ? AND player_id = ? AND hole = ?',
-            scores[player.id][i], roundId, player.id, i + 1
+            "UPDATE scores SET strokes = ? WHERE round_id = ? AND player_id = ? AND hole = ?",
+            scores[player.id][i],
+            roundId,
+            player.id,
+            i + 1,
           );
         }
       }
     });
 
     successFeedback();
-    Alert.alert('Round updated!', `Your changes to ${course} have been saved.`);
+    Alert.alert("Round updated!", `Your changes to ${course} have been saved.`);
     navigation.goBack();
   }
 
   return (
     <View style={styles.container}>
       <Text style={styles.course}>{course}</Text>
-      <Text style={styles.holeText}>Hole {hole} of {holes}</Text>
+      <Text style={styles.holeText} accessibilityRole="header">
+        Hole {hole} of {holes}
+      </Text>
 
       <ScrollView style={styles.list}>
         {players.map((player) => (
@@ -126,11 +136,21 @@ export default function ScoreEntryScreen({ route, navigation }) {
             </View>
 
             <View style={styles.counter}>
-              <Pressable onPress={() => changeStrokes(player.id, -1)}>
+              <Pressable
+                onPress={() => changeStrokes(player.id, -1)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove a stroke for ${player.name}`}>
                 <Ionicons name="remove-circle" size={44} color={colors.primary} />
               </Pressable>
-              <Text style={styles.strokes}>{scores[player.id][hole - 1]}</Text>
-              <Pressable onPress={() => changeStrokes(player.id, 1)}>
+              <Text
+                style={styles.strokes}
+                accessibilityLabel={`${player.name}: ${scores[player.id][hole - 1]} strokes on this hole`}>
+                {scores[player.id][hole - 1]}
+              </Text>
+              <Pressable
+                onPress={() => changeStrokes(player.id, 1)}
+                accessibilityRole="button"
+                accessibilityLabel={`Add a stroke for ${player.name}`}>
                 <Ionicons name="add-circle" size={44} color={colors.primary} />
               </Pressable>
             </View>
@@ -143,14 +163,16 @@ export default function ScoreEntryScreen({ route, navigation }) {
           style={[styles.navButton, hole === 1 && styles.navButtonDisabled]}
           onPress={previousHole}
           disabled={hole === 1}
-        >
+          accessibilityRole="button"
+          accessibilityState={{ disabled: hole === 1 }}>
           <Text style={styles.navButtonText}>Previous</Text>
         </Pressable>
         <Pressable
           style={[styles.navButton, !holeComplete && styles.navButtonDisabled]}
           onPress={nextHole}
           disabled={!holeComplete}
-        >
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !holeComplete }}>
           <Text style={styles.navButtonText}>{nextLabel}</Text>
         </Pressable>
       </View>
@@ -160,7 +182,8 @@ export default function ScoreEntryScreen({ route, navigation }) {
           style={[styles.saveButton, !allHolesComplete && styles.navButtonDisabled]}
           onPress={updateRound}
           disabled={!allHolesComplete}
-        >
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !allHolesComplete }}>
           <Text style={styles.navButtonText}>Save Changes</Text>
         </Pressable>
       )}
@@ -176,23 +199,23 @@ const styles = StyleSheet.create({
   },
   course: {
     fontSize: 22,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: colors.primary,
-    textAlign: 'center',
+    textAlign: "center",
   },
   holeText: {
     fontSize: 32,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    fontWeight: "bold",
+    textAlign: "center",
     marginVertical: 12,
   },
   list: {
     flex: 1,
   },
   playerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     backgroundColor: colors.white,
     borderRadius: 8,
     padding: 14,
@@ -200,24 +223,24 @@ const styles = StyleSheet.create({
   },
   playerName: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   totalText: {
     color: colors.inactive,
     marginTop: 4,
   },
   counter: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   strokes: {
     fontSize: 28,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     width: 50,
-    textAlign: 'center',
+    textAlign: "center",
   },
   navRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginTop: 8,
   },
   navButton: {
@@ -225,7 +248,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 16,
-    alignItems: 'center',
+    alignItems: "center",
     marginHorizontal: 4,
   },
   navButtonDisabled: {
@@ -234,13 +257,13 @@ const styles = StyleSheet.create({
   navButtonText: {
     color: colors.white,
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   saveButton: {
     backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 16,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 8,
     marginHorizontal: 4,
   },

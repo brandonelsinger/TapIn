@@ -1,37 +1,34 @@
-import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { colors } from '../theme/colors';
-import { getProfileName } from '../database/profile';
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { colors } from "../theme/colors";
+import { getProfileName } from "../database/profile";
 
 export default function GolfScreen({ navigation }) {
-  const [profileName, setProfileName] = useState('');
+  const [profileName, setProfileName] = useState("");
 
   useFocusEffect(
     useCallback(() => {
       loadName();
-    }, [])
+    }, []),
   );
 
   async function loadName() {
     const savedName = await getProfileName();
-    setProfileName(savedName || '');
+    setProfileName(savedName || "");
   }
 
-  const firstName = profileName.split(' ')[0];
+  const firstName = profileName.split(" ")[0];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>TapIn</Text>
-      <Text style={styles.subtitle}>Score Tracker</Text>
-      <Text style={styles.welcome}>
-        {firstName ? `Welcome, ${firstName}!` : 'Welcome!'}
+      <Text style={styles.title} accessibilityRole="header">
+        TapIn
       </Text>
+      <Text style={styles.subtitle}>Score Tracker</Text>
+      <Text style={styles.welcome}>{firstName ? `Welcome, ${firstName}!` : "Welcome!"}</Text>
 
-      <Pressable
-        style={styles.startButton}
-        onPress={() => navigation.navigate('New Round')}
-      >
+      <Pressable style={styles.startButton} onPress={() => navigation.navigate("New Round")} accessibilityRole="button">
         <Text style={styles.startButtonText}>Start New Round</Text>
       </Pressable>
     </View>
@@ -42,13 +39,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 16,
   },
   title: {
     fontSize: 40,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: colors.primary,
   },
   subtitle: {
@@ -69,6 +66,6 @@ const styles = StyleSheet.create({
   startButtonText: {
     color: colors.white,
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
 });

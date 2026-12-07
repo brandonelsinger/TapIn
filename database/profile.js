@@ -1,6 +1,6 @@
-import Storage from 'expo-sqlite/kv-store';
+import Storage from "expo-sqlite/kv-store";
 
-const PROFILE_NAME_KEY = 'profileName';
+const PROFILE_NAME_KEY = "profileName";
 
 export async function getProfileName() {
   return await Storage.getItem(PROFILE_NAME_KEY);

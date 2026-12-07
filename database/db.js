@@ -32,4 +32,3 @@ export async function resetDatabase(db) {
     DELETE FROM players;
   `);
 }
-

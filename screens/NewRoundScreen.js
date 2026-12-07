@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useSQLiteContext } from 'expo-sqlite';
-import { colors } from '../theme/colors';
-import { selectFeedback } from '../utils/haptics';
+import { useEffect, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSQLiteContext } from "expo-sqlite";
+import { colors } from "../theme/colors";
+import { selectFeedback } from "../utils/haptics";
 
 export default function NewRoundScreen({ navigation }) {
   const db = useSQLiteContext();
-  const [course, setCourse] = useState('');
+  const [course, setCourse] = useState("");
   const [holes, setHoles] = useState(18);
   const [players, setPlayers] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -17,7 +17,7 @@ export default function NewRoundScreen({ navigation }) {
   }, []);
 
   async function loadPlayers() {
-    const rows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
+    const rows = await db.getAllAsync("SELECT * FROM players ORDER BY name");
     setPlayers(rows);
   }
 
@@ -35,11 +35,11 @@ export default function NewRoundScreen({ navigation }) {
     setHoles(number);
   }
 
-  const canStart = course.trim() !== '' && selectedIds.length > 0;
+  const canStart = course.trim() !== "" && selectedIds.length > 0;
 
   function startRound() {
     const roundPlayers = players.filter((player) => selectedIds.includes(player.id));
-    navigation.navigate('Score Entry', {
+    navigation.navigate("Score Entry", {
       course: course.trim(),
       holes: holes,
       players: roundPlayers,
@@ -54,6 +54,7 @@ export default function NewRoundScreen({ navigation }) {
         placeholder="Course name"
         value={course}
         onChangeText={setCourse}
+        accessibilityLabel="Course name"
       />
 
       <Text style={styles.label}>Holes</Text>
@@ -61,13 +62,17 @@ export default function NewRoundScreen({ navigation }) {
         <Pressable
           style={[styles.holesButton, holes === 9 && styles.holesButtonSelected]}
           onPress={() => chooseHoles(9)}
-        >
+          accessibilityRole="radio"
+          accessibilityLabel="9 holes"
+          accessibilityState={{ selected: holes === 9 }}>
           <Text style={[styles.holesText, holes === 9 && styles.holesTextSelected]}>9</Text>
         </Pressable>
         <Pressable
           style={[styles.holesButton, holes === 18 && styles.holesButtonSelected]}
           onPress={() => chooseHoles(18)}
-        >
+          accessibilityRole="radio"
+          accessibilityLabel="18 holes"
+          accessibilityState={{ selected: holes === 18 }}>
           <Text style={[styles.holesText, holes === 18 && styles.holesTextSelected]}>18</Text>
         </Pressable>
       </View>
@@ -80,9 +85,14 @@ export default function NewRoundScreen({ navigation }) {
         renderItem={({ item }) => {
           const isSelected = selectedIds.includes(item.id);
           return (
-            <Pressable style={styles.playerRow} onPress={() => togglePlayer(item.id)}>
+            <Pressable
+              style={styles.playerRow}
+              onPress={() => togglePlayer(item.id)}
+              accessibilityRole="checkbox"
+              accessibilityLabel={item.name}
+              accessibilityState={{ checked: isSelected }}>
               <Ionicons
-                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                name={isSelected ? "checkmark-circle" : "ellipse-outline"}
                 size={26}
                 color={isSelected ? colors.primary : colors.inactive}
               />
@@ -90,16 +100,16 @@ export default function NewRoundScreen({ navigation }) {
             </Pressable>
           );
         }}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>Add players on the Players tab first.</Text>
-        }
+        ListEmptyComponent={<Text style={styles.emptyText}>Add players on the Players tab first.</Text>}
       />
 
       <Pressable
         style={[styles.startButton, !canStart && styles.startButtonDisabled]}
         onPress={startRound}
         disabled={!canStart}
-      >
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canStart }}
+        accessibilityHint="Enter a course name and choose at least one player to start">
         <Text style={styles.startButtonText}>Start Round</Text>
       </Pressable>
     </View>
@@ -114,7 +124,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: 8,
     marginTop: 8,
   },
@@ -128,7 +138,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   holesRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   holesButton: {
     flex: 1,
@@ -136,7 +146,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
     marginRight: 8,
     backgroundColor: colors.white,
   },
@@ -146,7 +156,7 @@ const styles = StyleSheet.create({
   holesText: {
     fontSize: 18,
     color: colors.primary,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   holesTextSelected: {
     color: colors.white,
@@ -155,8 +165,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.white,
     borderRadius: 8,
     padding: 14,
@@ -167,7 +177,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   emptyText: {
-    textAlign: 'center',
+    textAlign: "center",
     color: colors.inactive,
     marginTop: 24,
   },
@@ -175,7 +185,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 16,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 8,
   },
   startButtonDisabled: {
@@ -184,6 +194,6 @@ const styles = StyleSheet.create({
   startButtonText: {
     color: colors.white,
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
 });

@@ -1,29 +1,29 @@
-import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSQLiteContext } from 'expo-sqlite';
-import { colors } from '../theme/colors';
-import { tapFeedback, warningFeedback } from '../utils/haptics';
+import { useCallback, useState } from "react";
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { useSQLiteContext } from "expo-sqlite";
+import { colors } from "../theme/colors";
+import { tapFeedback, warningFeedback } from "../utils/haptics";
 
 export default function PlayersScreen() {
   const db = useSQLiteContext();
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [players, setPlayers] = useState([]);
   const [roundTotals, setRoundTotals] = useState([]);
 
   useFocusEffect(
     useCallback(() => {
       loadPlayers();
-    }, [])
+    }, []),
   );
 
   async function loadPlayers() {
-    const playerRows = await db.getAllAsync('SELECT * FROM players ORDER BY name');
+    const playerRows = await db.getAllAsync("SELECT * FROM players ORDER BY name");
     const totalRows = await db.getAllAsync(
       `SELECT scores.player_id, rounds.holes, SUM(scores.strokes) AS total
        FROM scores
        JOIN rounds ON rounds.id = scores.round_id
-       GROUP BY scores.round_id, scores.player_id`
+       GROUP BY scores.round_id, scores.player_id`,
     );
     setPlayers(playerRows);
     setRoundTotals(totalRows);
@@ -38,33 +38,34 @@ export default function PlayersScreen() {
         }
       }
     }
-    return best === null ? '–' : best;
+    return best === null ? "–" : best;
+  }
+
+  function describeBest(playerId, holes) {
+    const best = getBest(playerId, holes);
+    return best === "–" ? "none yet" : best;
   }
 
   async function addPlayer() {
     const trimmed = name.trim();
-    if (trimmed === '') return;
+    if (trimmed === "") return;
 
+    await db.runAsync("INSERT INTO players (name) VALUES (?)", trimmed);
     tapFeedback();
-    await db.runAsync('INSERT INTO players (name) VALUES (?)', trimmed);
-    setName('');
+    setName("");
     loadPlayers();
   }
 
   function confirmRemove(player) {
     warningFeedback();
-    Alert.alert(
-      'Remove Player',
-      `Remove ${player.name}? Their scores will also be removed from saved rounds.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => removePlayer(player.id) },
-      ]
-    );
+    Alert.alert("Remove Player", `Remove ${player.name}? Their scores will also be removed from saved rounds.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => removePlayer(player.id) },
+    ]);
   }
 
   async function removePlayer(id) {
-    await db.runAsync('DELETE FROM players WHERE id = ?', id);
+    await db.runAsync("DELETE FROM players WHERE id = ?", id);
     loadPlayers();
   }
 
@@ -77,8 +78,13 @@ export default function PlayersScreen() {
           value={name}
           onChangeText={setName}
           onSubmitEditing={addPlayer}
+          accessibilityLabel="New player name"
         />
-        <Pressable style={styles.addButton} onPress={addPlayer}>
+        <Pressable
+          style={styles.addButton}
+          onPress={addPlayer}
+          accessibilityRole="button"
+          accessibilityLabel="Add player">
           <Text style={styles.addButtonText}>Add</Text>
         </Pressable>
       </View>
@@ -96,15 +102,14 @@ export default function PlayersScreen() {
           <Pressable
             style={[styles.playerRow, index % 2 === 1 && styles.playerRowStriped]}
             onLongPress={() => confirmRemove(item)}
-          >
+            accessibilityLabel={`${item.name}. Best 9: ${describeBest(item.id, 9)}. Best 18: ${describeBest(item.id, 18)}.`}
+            accessibilityHint="Press and hold to remove this player">
             <Text style={[styles.playerName, styles.nameColumn]}>{item.name}</Text>
             <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 9)}</Text>
             <Text style={[styles.scoreText, styles.scoreColumn]}>{getBest(item.id, 18)}</Text>
           </Pressable>
         )}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>No players yet. Add one above!</Text>
-        }
+        ListEmptyComponent={<Text style={styles.emptyText}>No players yet. Add one above!</Text>}
       />
 
       <Text style={styles.hint}>Press and hold a player to remove them.</Text>
@@ -119,7 +124,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   inputRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginBottom: 16,
   },
   input: {
@@ -136,16 +141,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 8,
     paddingHorizontal: 20,
-    justifyContent: 'center',
+    justifyContent: "center",
     marginLeft: 8,
   },
   addButtonText: {
     color: colors.white,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   headerRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     backgroundColor: colors.primary,
     borderTopLeftRadius: 8,
     borderTopRightRadius: 8,
@@ -154,7 +159,7 @@ const styles = StyleSheet.create({
   },
   headerText: {
     color: colors.white,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     fontSize: 13,
   },
   nameColumn: {
@@ -162,11 +167,11 @@ const styles = StyleSheet.create({
   },
   scoreColumn: {
     width: 70,
-    textAlign: 'center',
+    textAlign: "center",
   },
   playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.white,
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -179,15 +184,15 @@ const styles = StyleSheet.create({
   },
   scoreText: {
     fontSize: 17,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   emptyText: {
-    textAlign: 'center',
+    textAlign: "center",
     color: colors.inactive,
     marginTop: 32,
   },
   hint: {
-    textAlign: 'center',
+    textAlign: "center",
     color: colors.inactive,
     fontSize: 12,
     marginTop: 8,
