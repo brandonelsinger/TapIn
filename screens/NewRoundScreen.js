@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
+import { selectFeedback } from '../utils/haptics';
 
 export default function NewRoundScreen({ navigation }) {
   const db = useSQLiteContext();
@@ -21,11 +22,17 @@ export default function NewRoundScreen({ navigation }) {
   }
 
   function togglePlayer(id) {
+    selectFeedback();
     if (selectedIds.includes(id)) {
       setSelectedIds(selectedIds.filter((selectedId) => selectedId !== id));
     } else {
       setSelectedIds([...selectedIds, id]);
     }
+  }
+
+  function chooseHoles(number) {
+    selectFeedback();
+    setHoles(number);
   }
 
   const canStart = course.trim() !== '' && selectedIds.length > 0;
@@ -53,13 +60,13 @@ export default function NewRoundScreen({ navigation }) {
       <View style={styles.holesRow}>
         <Pressable
           style={[styles.holesButton, holes === 9 && styles.holesButtonSelected]}
-          onPress={() => setHoles(9)}
+          onPress={() => chooseHoles(9)}
         >
           <Text style={[styles.holesText, holes === 9 && styles.holesTextSelected]}>9</Text>
         </Pressable>
         <Pressable
           style={[styles.holesButton, holes === 18 && styles.holesButtonSelected]}
-          onPress={() => setHoles(18)}
+          onPress={() => chooseHoles(18)}
         >
           <Text style={[styles.holesText, holes === 18 && styles.holesTextSelected]}>18</Text>
         </Pressable>

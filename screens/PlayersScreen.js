@@ -3,6 +3,7 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
+import { tapFeedback, warningFeedback } from '../utils/haptics';
 
 export default function PlayersScreen() {
   const db = useSQLiteContext();
@@ -44,12 +45,14 @@ export default function PlayersScreen() {
     const trimmed = name.trim();
     if (trimmed === '') return;
 
+    tapFeedback();
     await db.runAsync('INSERT INTO players (name) VALUES (?)', trimmed);
     setName('');
     loadPlayers();
   }
 
   function confirmRemove(player) {
+    warningFeedback();
     Alert.alert(
       'Remove Player',
       `Remove ${player.name}? Their scores will also be removed from saved rounds.`,

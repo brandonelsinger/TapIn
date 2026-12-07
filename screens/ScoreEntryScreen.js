@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
+import { selectFeedback, successFeedback, tapFeedback, warningFeedback } from '../utils/haptics';
 
 function makeEmptyScores(players, holes) {
   const emptyScores = {};
@@ -35,8 +36,12 @@ export default function ScoreEntryScreen({ route, navigation }) {
   function changeStrokes(playerId, amount) {
     const playerScores = [...scores[playerId]];
     const newValue = playerScores[hole - 1] + amount;
-    if (newValue < 0) return;
+    if (newValue < 0) {
+      warningFeedback();
+      return;
+    }
 
+    tapFeedback();
     playerScores[hole - 1] = newValue;
     setScores({ ...scores, [playerId]: playerScores });
   }
@@ -50,11 +55,13 @@ export default function ScoreEntryScreen({ route, navigation }) {
   }
 
   function previousHole() {
+    selectFeedback();
     setHole(hole - 1);
   }
 
   function nextHole() {
     if (!isLastHole) {
+      selectFeedback();
       setHole(hole + 1);
     } else if (isEditing) {
       updateRound();
@@ -83,6 +90,7 @@ export default function ScoreEntryScreen({ route, navigation }) {
       }
     });
 
+    successFeedback();
     Alert.alert('Round saved!', `${course} has been added to your saved rounds.`);
     navigation.popToTop();
   }
@@ -99,6 +107,7 @@ export default function ScoreEntryScreen({ route, navigation }) {
       }
     });
 
+    successFeedback();
     Alert.alert('Round updated!', `Your changes to ${course} have been saved.`);
     navigation.goBack();
   }

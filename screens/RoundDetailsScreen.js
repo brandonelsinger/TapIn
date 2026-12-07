@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
+import { warningFeedback } from '../utils/haptics';
 
 export default function RoundDetailsScreen({ route, navigation }) {
   const { round } = route.params;
@@ -52,6 +53,7 @@ export default function RoundDetailsScreen({ route, navigation }) {
   }
 
   function confirmDelete() {
+    warningFeedback();
     Alert.alert(
       'Delete Round',
       `Delete your round at ${round.course}? This can't be undone.`,

@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { colors } from '../theme/colors';
 import { resetDatabase } from '../database/db';
 import { clearProfileName, getProfileName, saveProfileName } from '../database/profile';
+import { successFeedback, warningFeedback } from '../utils/haptics';
 
 export default function AccountScreen() {
   const db = useSQLiteContext();
@@ -43,11 +44,13 @@ export default function AccountScreen() {
     if (trimmed === '') return;
 
     await saveProfileName(trimmed);
+    successFeedback();
     setProfileName(trimmed);
     setIsEditing(false);
   }
 
   function confirmReset() {
+    warningFeedback();
     Alert.alert(
       'Reset App',
       `This will permanently delete all players, saved rounds, and your profile name. This can't be undone.`,
