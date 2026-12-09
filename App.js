@@ -26,6 +26,7 @@ function GolfStack() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.white,
+        headerBackTitle: i18n.t('common.back'),
       }}
     >
       <Stack.Screen name="Golf Home" component={GolfScreen} options={{ title: i18n.t('titles.golf') }} />
@@ -41,6 +42,7 @@ function SavedRoundsStack() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.primary },
         headerTintColor: colors.white,
+        headerBackTitle: i18n.t('common.back'),
       }}
     >
       <Stack.Screen name="Saved Rounds List" component={SavedRoundsScreen} options={{ title: i18n.t('titles.savedRounds') }} />

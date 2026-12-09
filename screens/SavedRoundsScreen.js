@@ -18,7 +18,13 @@ export default function SavedRoundsScreen({ navigation }) {
   );
 
   async function loadRounds() {
-    const rows = await db.getAllAsync('SELECT * FROM rounds ORDER BY date DESC');
+    const rows = await db.getAllAsync(
+      `SELECT rounds.*, COUNT(DISTINCT scores.player_id) AS playerCount
+       FROM rounds
+       LEFT JOIN scores ON scores.round_id = rounds.id
+       GROUP BY rounds.id
+       ORDER BY rounds.date DESC`
+    );
     setRounds(rows);
   }
 
@@ -32,14 +38,20 @@ export default function SavedRoundsScreen({ navigation }) {
             style={styles.roundRow}
             onPress={() => navigation.navigate('Round Details', { round: item })}
             accessibilityRole="button"
+            accessibilityLabel={`${item.course}, ${formatDate(item.date)},
+              ${i18n.t('common.holesCount', { count: item.holes })},
+              ${i18n.t('common.playersCount', { count: item.playerCount })}`}
             accessibilityHint={i18n.t('savedRounds.openHint')}
           >
             <View style={styles.roundInfo}>
               <Text style={styles.course}>{item.course}</Text>
               <Text style={styles.date}>{formatDate(item.date)}</Text>
             </View>
+            <View style={[styles.holesBadge, styles.playersBadge]}>
+              <Text style={styles.holesBadgeText}>{i18n.t('common.playersCount', { count: item.playerCount })}</Text>
+            </View>
             <View style={styles.holesBadge}>
-              <Text style={styles.holesBadgeText}>{item.holes}</Text>
+              <Text style={styles.holesBadgeText}>{i18n.t('common.holesCount', { count: item.holes })}</Text>
             </View>
             <Ionicons name="chevron-forward" size={22} color={colors.inactive} />
           </Pressable>
@@ -87,6 +99,9 @@ const styles = StyleSheet.create({
   holesBadgeText: {
     color: colors.white,
     fontWeight: "bold",
+  },
+  playersBadge: {
+    backgroundColor: colors.accent,
   },
   emptyText: {
     textAlign: "center",

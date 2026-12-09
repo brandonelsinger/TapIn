@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { usePreventRemove } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSQLiteContext } from "expo-sqlite";
 import { colors } from "../theme/colors";
@@ -20,6 +21,24 @@ export default function ScoreEntryScreen({ route, navigation }) {
   const db = useSQLiteContext();
   const [hole, setHole] = useState(1);
   const [scores, setScores] = useState(isEditing ? existingScores : makeEmptyScores(players, holes));
+  const isSaved = useRef(false);
+
+  usePreventRemove(true, ({ data }) => {
+    if (isSaved.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+
+    warningFeedback();
+    Alert.alert(
+      i18n.t('scoreEntry.leaveTitle'),
+      i18n.t('scoreEntry.leaveMessage'),
+      [
+        { text: i18n.t('scoreEntry.stay'), style: 'cancel' },
+        { text: i18n.t('scoreEntry.leave'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      ]
+    );
+  });
 
   const isLastHole = hole === holes;
   const holeComplete = players.every((player) => scores[player.id][hole - 1] > 0);
@@ -66,17 +85,30 @@ export default function ScoreEntryScreen({ route, navigation }) {
       selectFeedback();
       setHole(newHole);
       AccessibilityInfo.announceForAccessibility(
-      i18n.t('scoreEntry.holeOf', { hole: newHole, holes: holes })
-    );
+        i18n.t('scoreEntry.holeOf', { hole: newHole, holes: holes })
+      );
     } else if (isEditing) {
       updateRound();
     } else {
-      saveRound();
+      confirmFinish();
     }
+  }
+
+  function confirmFinish() {
+    selectFeedback();
+    Alert.alert(
+      i18n.t('scoreEntry.finishTitle'),
+      i18n.t('scoreEntry.finishMessage', { course: course }),
+      [
+        { text: i18n.t('common.cancel'), style: 'cancel' },
+        { text: i18n.t('scoreEntry.finish'), onPress: saveRound },
+      ]
+    );
   }
 
   async function saveRound() {
     const date = new Date().toISOString();
+    let newRoundId;
 
     await db.withTransactionAsync(async () => {
       const result = await db.runAsync(
@@ -85,7 +117,7 @@ export default function ScoreEntryScreen({ route, navigation }) {
         course,
         holes,
       );
-      const newRoundId = result.lastInsertRowId;
+      newRoundId = result.lastInsertRowId;
 
       for (const player of players) {
         for (let i = 0; i < holes; i++) {
@@ -100,12 +132,14 @@ export default function ScoreEntryScreen({ route, navigation }) {
       }
     });
 
+    isSaved.current = true;
     successFeedback();
-    Alert.alert(
-      i18n.t('scoreEntry.savedTitle'),
-      i18n.t('scoreEntry.savedMessage', { course: course })
-    );
     navigation.popToTop();
+    navigation.navigate('Saved Rounds', {
+      screen: 'Round Details',
+      params: { round: { id: newRoundId, date: date, course: course, holes: holes } },
+      initial: false,
+    });
   }
 
   async function updateRound() {
@@ -123,6 +157,7 @@ export default function ScoreEntryScreen({ route, navigation }) {
       }
     });
 
+    isSaved.current = true;
     successFeedback();
     Alert.alert(
       i18n.t('scoreEntry.updatedTitle'),
@@ -241,7 +276,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderRadius: 8,
     padding: 14,
-    marginBottom: 8,
+    marginBottom: 14,
   },
   playerName: {
     fontSize: 18,

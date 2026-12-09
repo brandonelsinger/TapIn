@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSQLiteContext } from "expo-sqlite";
 import { colors } from "../theme/colors";
-import { tapFeedback, warningFeedback } from "../utils/haptics";
+import { selectFeedback, tapFeedback, warningFeedback } from "../utils/haptics";
 import { i18n } from '../localization/i18n';
 
 export default function PlayersScreen() {
@@ -11,6 +12,7 @@ export default function PlayersScreen() {
   const [name, setName] = useState("");
   const [players, setPlayers] = useState([]);
   const [roundTotals, setRoundTotals] = useState([]);
+  const [editingId, setEditingId] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,13 +49,41 @@ export default function PlayersScreen() {
     return best === '–' ? i18n.t('players.noneYet') : best;
   }
 
-  async function addPlayer() {
+  function startEditing(player) {
+    selectFeedback();
+    setEditingId(player.id);
+    setName(player.name);
+  }
+
+  function cancelEditing() {
+    setEditingId(null);
+    setName("");
+  }
+
+  async function savePlayer() {
     const trimmed = name.trim();
     if (trimmed === "") return;
 
-    await db.runAsync("INSERT INTO players (name) VALUES (?)", trimmed);
+    const duplicate = players.find(
+      (player) => player.name.toLowerCase() === trimmed.toLowerCase() && player.id !== editingId
+    );
+    if (duplicate) {
+      warningFeedback();
+      Alert.alert(
+        i18n.t('players.duplicateTitle'),
+        i18n.t('players.duplicateMessage', { name: duplicate.name })
+      );
+      return;
+    }
+
+    if (editingId === null) {
+      await db.runAsync("INSERT INTO players (name) VALUES (?)", trimmed);
+    } else {
+      await db.runAsync("UPDATE players SET name = ? WHERE id = ?", trimmed, editingId);
+    }
+
     tapFeedback();
-    setName("");
+    cancelEditing();
     loadPlayers();
   }
 
@@ -71,6 +101,7 @@ export default function PlayersScreen() {
 
   async function removePlayer(id) {
     await db.runAsync("DELETE FROM players WHERE id = ?", id);
+    cancelEditing();
     loadPlayers();
   }
 
@@ -82,16 +113,29 @@ export default function PlayersScreen() {
           placeholder={i18n.t('players.placeholder')}
           value={name}
           onChangeText={setName}
-          onSubmitEditing={addPlayer}
+          onSubmitEditing={savePlayer}
           accessibilityLabel={i18n.t('players.inputLabel')}
         />
+        {editingId !== null && (
+          <Pressable
+            style={styles.cancelButton}
+            onPress={cancelEditing}
+            accessibilityRole="button"
+            accessibilityLabel={i18n.t('common.cancel')}
+            hitSlop={8}
+          >
+            <Ionicons name="close-circle" size={28} color={colors.inactive} />
+          </Pressable>
+        )}
         <Pressable
           style={styles.addButton}
-          onPress={addPlayer}
+          onPress={savePlayer}
           accessibilityRole="button"
-          accessibilityLabel={i18n.t('players.addLabel')}
+          accessibilityLabel={editingId === null ? i18n.t('players.addLabel') : i18n.t('common.save')}
         >
-          <Text style={styles.addButtonText}>{i18n.t('players.add')}</Text>
+          <Text style={styles.addButtonText}>
+            {editingId === null ? i18n.t('players.add') : i18n.t('common.save')}
+          </Text>
         </Pressable>
       </View>
 
@@ -107,7 +151,9 @@ export default function PlayersScreen() {
         renderItem={({ item, index }) => (
           <Pressable
             style={[styles.playerRow, index % 2 === 1 && styles.playerRowStriped]}
+            onPress={() => startEditing(item)}
             onLongPress={() => confirmRemove(item)}
+            accessibilityRole="button"
             accessibilityLabel={i18n.t('players.rowLabel', {
               name: item.name,
               best9: describeBest(item.id, 9),
@@ -149,6 +195,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
+  },
+  cancelButton: {
+    justifyContent: "center",
+    marginLeft: 8,
   },
   addButton: {
     backgroundColor: colors.primary,

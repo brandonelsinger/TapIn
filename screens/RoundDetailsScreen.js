@@ -6,6 +6,7 @@ import { colors } from '../theme/colors';
 import { warningFeedback } from '../utils/haptics';
 import { i18n } from '../localization/i18n';
 import { formatDate } from '../localization/format';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function RoundDetailsScreen({ route, navigation }) {
   const { round } = route.params;
@@ -88,7 +89,18 @@ export default function RoundDetailsScreen({ route, navigation }) {
       {players.map((player) => (
         <View key={player.id} style={styles.playerCard}>
           <View style={styles.playerHeader}>
-            <Text style={styles.playerName}>{player.name}</Text>
+            <View style={styles.nameRow}>
+              {players.length > 1 && player.total === players[0].total && (
+                <Ionicons
+                  name="trophy"
+                  size={20}
+                  color={colors.gold}
+                  style={styles.trophy}
+                  accessibilityLabel={i18n.t('roundDetails.winner')}
+                />
+              )}
+              <Text style={styles.playerName}>{player.name}</Text>
+            </View>
             <Text style={styles.playerTotal}>{player.total}</Text>
           </View>
 
@@ -110,11 +122,11 @@ export default function RoundDetailsScreen({ route, navigation }) {
       ))}
 
       <Pressable style={styles.editButton} onPress={editRound} accessibilityRole="button">
-        <Text style={styles.deleteButtonText}>{i18n.t('roundDetails.editRound')}</Text>
+        <Text style={styles.buttonText}>{i18n.t('roundDetails.editRound')}</Text>
       </Pressable>
 
       <Pressable style={styles.deleteButton} onPress={confirmDelete} accessibilityRole="button">
-        <Text style={styles.deleteButtonText}>{i18n.t('roundDetails.deleteRound')}</Text>
+        <Text style={styles.buttonText}>{i18n.t('roundDetails.deleteRound')}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -186,7 +198,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 8,
   },
-  deleteButtonText: {
+  buttonText: {
     color: colors.white,
     fontSize: 18,
     fontWeight: "bold",
@@ -197,5 +209,12 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
     marginTop: 8,
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  trophy: {
+    marginRight: 6,
   },
 });
